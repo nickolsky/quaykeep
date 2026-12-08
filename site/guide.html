@@ -117,6 +117,12 @@
       IPv4 or IPv6 target, or type the addresses. The SSH host and the addresses a service listens on can differ from
       the outbound addresses.</p>
 
+    <h3 id="firewall-check">Firewall rules and connection checks</h3>
+    <p>In Firewall, select a rule and use <b>Move up</b> or <b>Move down</b>, then select <b>Apply</b>. Quaykeep
+      checks blocks first, then the first applicable port allow-list, then whole-server allow-lists. Open
+      <b>Troubleshoot connection</b> and choose a source, destination, protocol and port to see which saved rule
+      decides each known hop.</p>
+
     <h3 id="ssm">AWS SSM</h3>
     <p>For EC2 instances without an open SSH port: in the server's editor, <b>Advanced → Connect → Through AWS SSM</b>, put the
       instance ID (<code>i-0123…</code>) as the host and, if needed, the AWS CLI profile and region. The login is still

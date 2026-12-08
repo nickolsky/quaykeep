@@ -37,9 +37,16 @@
             </ItemsControl>
         </DockPanel>
 
-        <DataGrid Grid.Row="4" x:Name="RulesGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
-                  HeadersVisibility="Column" GridLinesVisibility="None">
+        <DockPanel Grid.Row="4">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="0,0,0,8">
+            <Button x:Name="MoveUpButton" Content="{l:Tr Fw.MoveUp}" Click="OnMoveUp" ToolTip.Tip="{l:Tr Fw.MoveTip}" />
+            <Button x:Name="MoveDownButton" Content="{l:Tr Fw.MoveDown}" Click="OnMoveDown" ToolTip.Tip="{l:Tr Fw.MoveTip}" />
+            <Button Content="{l:Tr FwPath.Open}" Click="OnTroubleshoot" />
+        </StackPanel>
+        <DataGrid x:Name="RulesGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                  CanUserSortColumns="False" HeadersVisibility="Column" GridLinesVisibility="None">
             <DataGrid.Columns>
+                <DataGridTextColumn Header="#" Binding="{Binding Position}" Width="42" />
                 <DataGridTemplateColumn Header="{l:Tr Fw.ColEnabled}" Width="56">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
@@ -63,6 +70,7 @@
                 <DataGridTextColumn Header="{l:Tr Fw.ColStatus}" Binding="{Binding Status}" Width="110" />
             </DataGrid.Columns>
         </DataGrid>
+        </DockPanel>
 
         <Border Grid.Row="5" Margin="0,12,0,0" Padding="14,12" CornerRadius="6" BorderThickness="1"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">

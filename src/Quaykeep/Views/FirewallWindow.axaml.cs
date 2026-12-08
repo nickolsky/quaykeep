@@ -18,7 +18,7 @@ public partial class FirewallWindow : DialogWindow
 {
     private enum Mode { Server, Group, Preset }
 
-    private sealed record Row(FirewallRule Rule, bool Own, bool Enabled, string Action, string Target, string Sources, string SourcesTip,
+    private sealed record Row(int Position, FirewallRule Rule, bool Own, bool Enabled, string Action, string Target, string Sources, string SourcesTip,
         string Comment, string From, string Status);
 
     private sealed record PresetChoice(FirewallPreset Preset, bool Checked, string Label, string Tip);
@@ -122,17 +122,20 @@ public partial class FirewallWindow : DialogWindow
         }).ToList();
         var applied = _mode == Mode.Server && states.FirstOrDefault() == FirewallStatus.Applied;
         string Status(FirewallRule r) => !r.Enabled ? L.Get("Fw.RuleOff") : applied ? L.Get("Fw.RuleActive") : L.Get("Fw.RulePending");
-        Row MakeRow(FirewallRule r, bool own, string from) => new(r, own, r.Enabled,
+        Row MakeRow(int position, FirewallRule r, bool own, string from) => new(position, r, own, r.Enabled,
             L.Get(r.Action == FirewallAction.Block ? "Fw.Block" : "Fw.AllowOnly"), FirewallRules.TargetText(r),
             string.Join(", ", r.Sources.Take(6).Select(s => SourceLabel(r, s))) + (r.Sources.Count > 6 ? $" +{r.Sources.Count - 6}" : ""),
             string.Join("\n", r.Sources.Select(s => SourceLabel(r, s))), r.Comment ?? "", from, Status(r));
 
         var ownFrom = _mode == Mode.Preset ? _preset!.Name : L.Get("Fw.FromOwn");
-        var rows = _config.Rules.Select(r => MakeRow(r, true, ownFrom)).ToList();
+        var rows = _config.Rules.Select((r, i) => MakeRow(i + 1, r, true, ownFrom)).ToList();
         if (_mode != Mode.Preset)
             foreach (var id in _config.Presets)
                 if (presets.FirstOrDefault(p => p.Id == id) is { } p)
-                    rows.AddRange(p.Rules.Select(r => MakeRow(r, false, p.Name)));
+                {
+                    var offset = rows.Count;
+                    rows.AddRange(p.Rules.Select((r, i) => MakeRow(offset + i + 1, r, false, p.Name)));
+                }
         var selected = (RulesGrid.SelectedItem as Row)?.Rule.Id;
         RulesGrid.ItemsSource = rows;
         if (selected != null) RulesGrid.SelectedItem = rows.FirstOrDefault(r => r.Rule.Id == selected);
@@ -157,6 +160,34 @@ public partial class FirewallWindow : DialogWindow
         var own = (RulesGrid.SelectedItem as Row)?.Own ?? true;
         DeleteButton.IsEnabled = !_running && own;
         EditButton.Content = L.Get(own ? "Fw.Edit" : "Fw.EditPresetRule");
+        var index = SelectedOwnRuleIndex();
+        MoveUpButton.IsEnabled = !_running && index > 0;
+        MoveDownButton.IsEnabled = !_running && index >= 0 && index + 1 < _config.Rules.Count;
+    }
+
+    private int SelectedOwnRuleIndex() => RulesGrid.SelectedItem is Row { Own: true } row
+        ? _config.Rules.FindIndex(r => r.Id == row.Rule.Id) : -1;
+
+    private void OnMoveUp(object? sender, RoutedEventArgs e) => MoveRule(-1);
+    private void OnMoveDown(object? sender, RoutedEventArgs e) => MoveRule(1);
+
+    private void MoveRule(int offset)
+    {
+        var from = SelectedOwnRuleIndex();
+        var to = from + offset;
+        if (_running || from < 0 || to < 0 || to >= _config.Rules.Count) return;
+        (_config.Rules[from], _config.Rules[to]) = (_config.Rules[to], _config.Rules[from]);
+        Save();
+        ShowRules();
+    }
+
+    private void OnTroubleshoot(object? sender, RoutedEventArgs e)
+    {
+        var targets = Targets;
+        var rule = (RulesGrid.SelectedItem as Row)?.Rule;
+        var draft = _mode == Mode.Group ? _config.Clone() : null;
+        new FirewallPathWindow(_host.Vault, targets.Count == 1 ? targets[0].Id : null, rule,
+            draft, targets.Select(s => s.Id).ToHashSet()) { Owner = this }.ShowDialog();
     }
 
     private void Append(string line) =>
@@ -173,6 +204,7 @@ public partial class FirewallWindow : DialogWindow
         AddButton.IsEnabled = CancelEditButton.IsEnabled = RefreshButton.IsEnabled = EditButton.IsEnabled = DeleteButton.IsEnabled =
             CopyButton.IsEnabled = TurnOffButton.IsEnabled = ThisPcButton.IsEnabled = ServerButton.IsEnabled = EveryoneButton.IsEnabled = !busy;
         ApplyButton.IsEnabled = !busy && Targets.Count > 0;
+        OnSelectionChanged(this, null);
     }
 
     private async Task Run(Action<Action<string>> work)

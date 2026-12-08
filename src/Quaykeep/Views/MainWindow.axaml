@@ -499,7 +499,9 @@
                         <WrapPanel Margin="0,0,0,10">
                             <Button Content="{l:Tr Keys.Generate}" Command="{Binding GenerateKeyCommand}" Classes="accent" Margin="0,0,6,0" Padding="14,5" />
                             <Button Content="{l:Tr Keys.Import}" Command="{Binding ImportKeyCommand}" Classes="toolbar" />
+                            <Button Content="{l:Tr Keys.Paste}" Command="{Binding PasteKeyCommand}" Classes="toolbar" ToolTip.Tip="{l:Tr Keys.PasteTip}" />
                             <Button Content="{l:Tr Keys.CopyPublic}" Command="{Binding CopyPublicKeyCommand}" Classes="toolbar" />
+                            <Button Content="{l:Tr Keys.CopyPrivate}" Command="{Binding CopyPrivateKeyCommand}" Classes="toolbar" />
                             <Button Content="{l:Tr Keys.ExportPrivate}" Command="{Binding ExportPrivateKeyCommand}" Classes="toolbar" />
                             <Button Content="{l:Tr Keys.Rename}" Command="{Binding RenameKeyCommand}" Classes="toolbar" />
                             <Button Content="{l:Tr Keys.Delete}" Command="{Binding DeleteKeyCommand}" Classes="toolbar" />
@@ -518,6 +520,7 @@
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="{l:Tr Keys.CopyPublic}" Command="{Binding CopyPublicKeyCommand}" />
+                                    <MenuItem Header="{l:Tr Keys.CopyPrivate}" Command="{Binding CopyPrivateKeyCommand}" />
                                     <MenuItem Header="{l:Tr Keys.ExportPrivate}" Command="{Binding ExportPrivateKeyCommand}" />
                                     <MenuItem Header="{l:Tr Keys.Rename}" Command="{Binding RenameKeyCommand}" />
                                     <Separator />

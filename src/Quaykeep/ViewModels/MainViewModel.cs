@@ -152,7 +152,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         GenerateKeyCommand = new RelayCommand(GenerateKey);
         ImportKeyCommand = new RelayCommand(ImportKey);
+        PasteKeyCommand = new RelayCommand(PasteKey);
         CopyPublicKeyCommand = new RelayCommand(CopyPublicKey, HasKey);
+        CopyPrivateKeyCommand = new RelayCommand(CopyPrivateKey, HasKey);
         ExportPrivateKeyCommand = new RelayCommand(ExportPrivateKey, HasKey);
         RenameKeyCommand = new RelayCommand(RenameKey, HasKey);
         DeleteKeyCommand = new RelayCommand(DeleteKey, HasKey);
@@ -375,6 +377,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand OpenScriptsSettingsCommand { get; }
     public ICommand GenerateKeyCommand { get; }
     public ICommand ImportKeyCommand { get; }
+    public ICommand PasteKeyCommand { get; }
+    public ICommand CopyPrivateKeyCommand { get; }
     public ICommand CopyPublicKeyCommand { get; }
     public ICommand ExportPrivateKeyCommand { get; }
     public ICommand RenameKeyCommand { get; }
@@ -1002,7 +1006,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// clipboard managers that honour org.nspasteboard.ConcealedType, KDE's Klipper), and cleared after 30 seconds
     /// if the clipboard still holds it.
     /// </summary>
-    private async void CopySecret(string secret)
+    /// <summary>
+    /// Puts a secret on the clipboard marked so that clipboard histories skip it, and clears it after
+    /// <paramref name="seconds"/> unless something else was copied meanwhile.
+    /// </summary>
+    private async void CopySecret(string secret, string copied = "Copy.PasswordCopied", string cleared = "Copy.PasswordCleared",
+        int seconds = 30)
     {
         if (TopLevel.GetTopLevel(Owner ?? UiWait.ActiveWindow())?.Clipboard is not { } clipboard) return;
         var item = new DataTransferItem();
@@ -1028,14 +1037,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             Status = L.F("Copy.Failed", ex.Message);
             return;
         }
-        Status = L.Get("Copy.PasswordCopied");
-        await Task.Delay(TimeSpan.FromSeconds(30));
+        Status = L.Get(copied);
+        await Task.Delay(TimeSpan.FromSeconds(seconds));
         try
         {
             if (await clipboard.TryGetTextAsync() == secret)
             {
                 await clipboard.ClearAsync();
-                Status = L.Get("Copy.PasswordCleared");
+                Status = L.Get(cleared);
             }
         }
         catch (Exception)
@@ -1625,39 +1634,71 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             Warn(L.Get("Keys.ImportTitle"), ex.Message);
             return;
         }
-        var name = Path.GetFileNameWithoutExtension(ofd.FileName);
+        ImportKeyText(text, Path.GetFileNameWithoutExtension(ofd.FileName));
+    }
+
+    /// <summary>
+    /// A private key copied as text (from another Quaykeep with "Copy private", a password manager, a chat): imported
+    /// like a file, then taken off the clipboard.
+    /// </summary>
+    private async void PasteKey()
+    {
+        var text = Clipboard.GetText().Trim();
+        if (!text.Contains("PRIVATE KEY", StringComparison.Ordinal) && !text.StartsWith("PuTTY-User-Key-File", StringComparison.Ordinal))
+        {
+            Warn(L.Get("Keys.PasteTitle"), L.Get("Keys.NoKeyInClipboard"));
+            return;
+        }
+        if (!ImportKeyText(text + "\n", null)) return;
+        try
+        {
+            if (TopLevel.GetTopLevel(Owner ?? UiWait.ActiveWindow())?.Clipboard is { } clipboard &&
+                (await clipboard.TryGetTextAsync())?.Trim() == text)
+                await clipboard.ClearAsync();
+        }
+        catch (Exception)
+        {
+            // the clipboard is held by another program: leave it
+        }
+    }
+
+    /// <summary>Imports a private key's text, asking for its passphrase when needed. True when it was added.</summary>
+    /// <param name="name">The new key's name; null = its comment.</param>
+    private bool ImportKeyText(string text, string? name)
+    {
         string? passphrase = null;
         while (true)
         {
             try
             {
-                var key = KeyService.Import(text, name, passphrase);
+                var key = KeyService.Import(text, name ?? "", passphrase);
+                if (name == null) key.Name = string.IsNullOrWhiteSpace(key.Comment) ? L.Get("Keys.PastedName") : key.Comment;
                 if (_host.Vault.Data.Keys.Any(k => k.Fingerprint == key.Fingerprint))
                 {
                     Warn(L.Get("Keys.ImportTitle"), L.Get("Keys.AlreadyExists"));
-                    return;
+                    return false;
                 }
                 _host.Vault.Update(d => d.Keys.Add(key));
                 KeyService.EnsurePublicKeyFile(key);
-                Status = L.F("Keys.Imported", name, key.Fingerprint);
-                return;
+                Status = L.F("Keys.Imported", key.Name, key.Fingerprint);
+                return true;
             }
             catch (EncryptedKeyException)
             {
                 passphrase = InputDialog.Ask(Owner, L.Get("Keys.ImportTitle"),
                     L.Get(passphrase == null ? "Keys.AskPassphrase" : "Keys.WrongPassphrase"), password: true);
-                if (passphrase == null) return;
+                if (passphrase == null) return false;
             }
             catch (Exception ex)
             {
                 if (passphrase != null && ex.Message.Contains("passphrase", StringComparison.OrdinalIgnoreCase))
                 {
                     passphrase = InputDialog.Ask(Owner, L.Get("Keys.ImportTitle"), L.Get("Keys.WrongPassphrase"), password: true);
-                    if (passphrase == null) return;
+                    if (passphrase == null) return false;
                     continue;
                 }
                 Warn(L.Get("Keys.ImportTitle"), L.Get("Keys.ReadFailed") + " " + ex.Message);
-                return;
+                return false;
             }
         }
     }
@@ -1667,6 +1708,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (SelectedKey == null) return;
         Clipboard.SetText(SelectedKey.Entry.PublicKey);
         Status = L.Get("Keys.PublicCopied");
+    }
+
+    /// <summary>The private key as text for another Quaykeep ("Paste key" there): unencrypted, so asked first and cleared in a minute.</summary>
+    private void CopyPrivateKey()
+    {
+        if (SelectedKey == null) return;
+        if (!Confirm(L.Get("Keys.CopyPrivateWarning"))) return;
+        CopySecret(SelectedKey.Entry.PrivateKey, "Keys.PrivateCopied", "Keys.PrivateCleared", seconds: 60);
     }
 
     private void ExportPrivateKey()

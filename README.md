@@ -184,6 +184,10 @@ On first start the program asks you to choose a master password and offers to st
     around ufw doesn't apply.
   - **Order:** blocks → port allow-lists → the whole-server allow-list. Loopback, open connections, DHCP and ICMPv6 always
     pass, so an allow-list can't take away the server's address.
+  - Select a rule and use **Move up** or **Move down**. The first applicable port allow-list takes effect within the
+    fixed precedence order. Reorder inherited rules in their preset. Select **Apply** to use the new order on the server.
+  - **Troubleshoot connection** checks a source IP, destination IP, protocol and port against the saved rules and known
+    forwards. It shows the deciding rule at each hop, later allow-lists the source matches, and the last recorded firewall state.
   - **Only restricts:** it doesn't open what the server's own firewall (ufw, firewalld) closes.
   - **Apply is safe:** the rules go in together with a timer on the server that puts the old ones back, and they are kept
     only when a *new* SSH login still works. The window also warns first when the rules would cut SSH from this PC.
@@ -278,6 +282,8 @@ On first start the program asks you to choose a master password and offers to st
   stays (sudo needs it).
 - **Keys**: generate Ed25519 / RSA-4096, import (OpenSSH, PEM, PuTTY .ppk, including with a passphrase),
   copy the public key, export the private key (the file is readable only by your user).
+  To move a key to another Quaykeep without a file: **Copy private** (kept out of clipboard history, cleared after a
+  minute) and **Paste key** there; a pasted key is named after its comment and taken off the clipboard.
 - **Server key checks**: the server's key fingerprint is shown on the first connection; a changed key
   is shown as a warning. The program uses its own `data\known_hosts`.
 - **Tray** (the menu bar on macOS): quick access to servers (the "Connect" menu), lock, exit. Closing the window

@@ -65,6 +65,11 @@ public sealed class AddressBook
         foreach (var (addr, net) in Interfaces(from))
             if (addr.AddressFamily == target.AddressFamily && net.Contains(target)) return addr;
         if (IsPrivate(target)) return null; // reached over a network we know nothing about
+        var observed = from.AutoDetectPublicIps ? from.Facts?.PublicIps : null;
+        var v6 = target.AddressFamily == AddressFamily.InterNetworkV6;
+        var current = v6 ? observed?.Ipv6Current : observed?.Ipv4Current;
+        var outbound = v6 ? from.PublicIpv6 : from.PublicIpv4;
+        if (current != false && IPAddress.TryParse(outbound, out var egress) && egress.AddressFamily == target.AddressFamily) return egress;
         var publicAddress = PublicAddress(from);
         if (publicAddress?.AddressFamily == target.AddressFamily) return publicAddress;
         var candidates = Interfaces(from).Where(a => a.Addr.AddressFamily == target.AddressFamily && !IsPrivate(a.Addr))

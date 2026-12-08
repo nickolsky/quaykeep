@@ -36,7 +36,7 @@ public static class FirewallCheck
     {
         if (source is { IsIPv4MappedToIPv6: true }) source = source.MapToIPv4();
         var rules = config.Rules.Where(r => r.Enabled && Affects(r, protocol, port)).ToList();
-        bool Lists(FirewallRule r) => source != null && r.Sources.Any(s => FirewallRules.TryNetwork(s, out var n) && n.Contains(source));
+        bool Lists(FirewallRule r) => source != null && ListsSource(r, source);
 
         var blocks = rules.Where(r => r.Action == FirewallAction.Block).ToList();
         if (blocks.FirstOrDefault(Lists) is { } block) return new HopVerdict(HopKind.Blocked, block);
@@ -48,6 +48,9 @@ public static class FirewallCheck
         if (source == null) return new HopVerdict(HopKind.Unknown, whole[0]);
         return whole.FirstOrDefault(Lists) is { } allow ? new HopVerdict(HopKind.Allowed, allow) : new HopVerdict(HopKind.Blocked, whole[0]);
     }
+
+    internal static bool ListsSource(FirewallRule rule, IPAddress source) =>
+        rule.Sources.Any(s => FirewallRules.TryNetwork(s, out var network) && network.Contains(source));
 
     /// <summary>Who may connect to the port from anywhere (for the first server of a route).</summary>
     public static PortAccess Access(FirewallConfig config, string protocol, string port, AddressFamily? family = null)

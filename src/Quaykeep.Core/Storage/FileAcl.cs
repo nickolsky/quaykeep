@@ -26,16 +26,25 @@ public static class FileAcl
         var me = WindowsIdentity.GetCurrent().User!;
         var security = new FileSecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-        security.SetOwner(me);
         security.AddAccessRule(new FileSystemAccessRule(me, FileSystemRights.FullControl, AccessControlType.Allow));
+        // the access list only: the creator owns the file and may change it, while setting the owner needs "take
+        // ownership", which folders granting Modify (D:\..., shares) don't give
         new FileInfo(path).SetAccessControl(security);
     }
 
-    /// <summary>Writes a file that is readable only by the current user from the start.</summary>
+    /// <summary>Writes a file that is readable only by the current user from the start; nothing is left when that fails.</summary>
     public static void WritePrivate(string path, string content)
     {
         File.WriteAllText(path, "");
-        RestrictToCurrentUser(path);
+        try
+        {
+            RestrictToCurrentUser(path);
+        }
+        catch
+        {
+            File.Delete(path);
+            throw;
+        }
         File.WriteAllText(path, content);
     }
 }

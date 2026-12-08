@@ -1,0 +1,47 @@
+<v:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:Quaykeep.Views"
+        xmlns:l="using:Quaykeep.Localization"
+        x:Class="Quaykeep.Views.FirewallPathWindow"
+        Title="{l:Tr FwPath.Title}" Width="740" Height="480" MinWidth="570" MinHeight="360">
+    <Grid Margin="22,16,22,18" RowDefinitions="Auto,Auto,Auto,*,Auto">
+        <Grid ColumnDefinitions="*,12,*">
+            <StackPanel>
+                <TextBlock Classes="fieldLabel" Text="{l:Tr FwPath.Source}" />
+                <ComboBox x:Name="SourceBox" IsEditable="True" HorizontalAlignment="Stretch" ToolTip.Tip="{l:Tr FwPath.SourceTip}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Label}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Classes="fieldLabel" Text="{l:Tr FwPath.Destination}" />
+                <ComboBox x:Name="DestinationBox" IsEditable="True" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Label}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+        </Grid>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,6,0,12">
+            <StackPanel>
+                <TextBlock Classes="fieldLabel" Text="{l:Tr Fw.Protocol}" />
+                <ComboBox x:Name="ProtocolBox" SelectedIndex="0" Width="100">
+                    <ComboBoxItem Content="TCP" />
+                    <ComboBoxItem Content="UDP" />
+                </ComboBox>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Classes="fieldLabel" Text="{l:Tr FwPath.Port}" />
+                <TextBox x:Name="PortBox" Width="85" />
+            </StackPanel>
+            <Button x:Name="AnalyzeButton" Content="{l:Tr FwPath.Check}" Click="OnAnalyze" VerticalAlignment="Bottom"
+                    Classes="accent" IsDefault="True" />
+        </StackPanel>
+        <TextBlock Grid.Row="2" Classes="hint" Text="{l:Tr FwPath.Scope}" TextWrapping="Wrap" Margin="0,0,0,8" />
+        <TextBox Grid.Row="3" x:Name="Report" IsReadOnly="True" TextWrapping="Wrap"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" />
+        <Button Grid.Row="4" Content="{l:Tr Common.Close}" IsCancel="True" HorizontalAlignment="Right"
+                Margin="0,12,0,0" Classes="dialog" />
+    </Grid>
+</v:DialogWindow>

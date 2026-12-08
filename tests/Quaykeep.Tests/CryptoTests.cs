@@ -61,6 +61,19 @@ public class CryptoTests
         Assert.NotNull(sshNet.Key);
     }
 
+    /// <summary>"Copy private" in one Quaykeep and "Paste key" in another: the text, as the clipboard may trim it, is the same key.</summary>
+    [Theory]
+    [InlineData(KeyAlgorithm.Ed25519)]
+    [InlineData(KeyAlgorithm.Rsa4096)]
+    public void Copied_Private_Key_Text_Imports_As_The_Same_Key(KeyAlgorithm alg)
+    {
+        var entry = KeyService.Generate("work", "me@pc", alg);
+        var pasted = KeyService.Import(entry.PrivateKey.Trim().ReplaceLineEndings("\r\n") + "\n", "", null);
+        Assert.Equal(entry.Fingerprint, pasted.Fingerprint);
+        Assert.Equal(entry.PublicKey, pasted.PublicKey);
+        Assert.Equal("me@pc", pasted.Comment);
+    }
+
     [Fact]
     public void Ed25519_Signature_Verifies()
     {
